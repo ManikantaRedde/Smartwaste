@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartWaste AI — Intelligent Waste Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f0d;
+    --surface: #111a14;
+    --surface2: #182119;
+    --border: #1f2e22;
+    --green: #2dce6e;
+    --green-dim: #1a7a42;
+    --green-glow: rgba(45,206,110,0.15);
+    --yellow: #f0c040;
+    --red: #e84444;
+    --blue: #4ac8f0;
+    --orange: #f07840;
+    --text: #d4e8d8;
+    --text-dim: #6b8a72;
+    --text-muted: #3a5040;
+    --card-bg: rgba(17,26,20,0.95);
+    --glass: rgba(45,206,110,0.05);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(45,206,110,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(45,206,110,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Top nav */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem;
+    height: 60px;
+    background: rgba(10,15,13,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--green);
+    letter-spacing: -1px;
+  }
+
+  .nav-logo span { color: var(--text-dim); }
+
+  .nav-status {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.75rem; color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .pulse-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .nav-tabs {
+    display: flex; gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .tab-btn {
+    padding: 0.4rem 1rem;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-right: 1px solid var(--border);
+  }
+
+  .tab-btn:last-child { border-right: none; }
+  .tab-btn.active { background: var(--green); color: #000; }
+  .tab-btn:hover:not(.active) { background: var(--border); color: var(--text); }
+
+  /* Main layout */
+  main {
+    position: relative; z-index: 1;
+    padding: 1.5rem 2rem;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* Pages */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Section headers */
+  .section-header {
+    display: flex; align-items: center; gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .section-title {
+    font-size: 0.7rem;
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 3px;
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Grid layouts */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .grid-main { display: grid; grid-template-columns: 1fr 340px; gap: 1rem; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(45,206,110,0.3), transparent);
+  }
+
+  .card:hover { border-color: rgba(45,206,110,0.3); }
+
+  .card-label {
+    font-size: 0.65rem;
+    font-family: 'Space Mono', monospace;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 0.5rem;
+  }
+
+  .card-value {
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 0.25rem;
+  }
+
+  .card-sub {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  /* Stat cards color variants */
+  .stat-green .card-value { color: var(--green); }
+  .stat-yellow .card-value { color: var(--yellow); }
+  .stat-red .card-value { color: var(--red); }
+  .stat-blue .card-value { color: var(--blue); }
+
+  /* Bin cards */
+  .bin-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    transition: all 0.3s;
+  }
+
+  .bin-card:hover { border-color: rgba(45,206,110,0.4); transform: translateY(-2px); }
+
+  .bin-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 1rem;
+  }
+
+  .bin-name {
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .bin-location {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .bin-badge {
+    font-size: 0.62rem;
+    font-family: 'Space Mono', monospace;
+    padding: 0.2rem 0.6rem;
+    border-radius: 20px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .badge-ok { background: rgba(45,206,110,0.15); color: var(--green); border: 1px solid rgba(45,206,110,0.3); }
+  .badge-warn { background: rgba(240,192,64,0.15); color: var(--yellow); border: 1px solid rgba(240,192,64,0.3); }
+  .badge-alert { background: rgba(232,68,68,0.15); color: var(--red); border: 1px solid rgba(232,68,68,0.3); animation: flash-border 1s infinite; }
+  .badge-offline { background: rgba(107,138,114,0.15); color: var(--text-dim); border: 1px solid var(--border); }
+
+  @keyframes flash-border {
+    0%, 100% { border-color: rgba(232,68,68,0.3); }
+    50% { border-color: rgba(232,68,68,0.8); }
+  }
+
+  /* Fill level bar */
+  .fill-bar-wrap {
+    display: flex; align-items: center; gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .fill-label { font-size: 0.7rem; color: var(--text-dim); width: 60px; flex-shrink: 0; }
+
+  .fill-bar {
+    flex: 1; height: 8px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .fill-fill {
+    height: 100%; border-radius: 4px;
+    transition: width 1s ease;
+    position: relative;
+  }
+
+  .fill-fill::after {
+    content: '';
+    position: absolute; right: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: rgba(255,255,255,0.5);
+    border-radius: 0 4px 4px 0;
+  }
+
+  .fill-pct { font-size: 0.75rem; font-weight: 700; width: 36px; text-align: right; }
+
+  .fill-green { background: linear-gradient(90deg, var(--green-dim), var(--green)); }
+  .fill-yellow { background: linear-gradient(90deg, #8a6a00, var(--yellow)); }
+  .fill-red { background: linear-gradient(90deg, #8a0000, var(--red)); }
+
+  /* Sensor readings */
+  .sensor-row {
+    display: flex; gap: 0.5rem; flex-wrap: wrap;
+    margin-top: 0.75rem;
+  }
+
+  .sensor-chip {
+    display: flex; align-items: center; gap: 0.35rem;
+    padding: 0.25rem 0.6rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.68rem;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .sensor-icon { font-size: 0.75rem; }
+
+  /* AI Classification panel */
+  .classify-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    height: 100%;
+  }
+
+  .classify-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 1rem;
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 2rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-bottom: 1rem;
+    background: var(--glass);
+    position: relative;
+  }
+
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--green);
+    background: var(--green-glow);
+  }
+
+  .drop-zone input {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+
+  .drop-icon { font-size: 2rem; margin-bottom: 0.5rem; display: block; }
+
+  .drop-text {
+    font-size: 0.8rem; color: var(--text-dim);
+  }
+
+  .drop-text strong { color: var(--green); }
+
+  .preview-img {
+    width: 100%; border-radius: 8px;
+    margin-bottom: 1rem;
+    max-height: 200px; object-fit: cover;
+    display: none;
+  }
+
+  .classify-btn {
+    width: 100%;
+    padding: 0.75rem;
+    background: var(--green);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 1rem;
+  }
+
+  .classify-btn:hover { background: #3aea7d; transform: translateY(-1px); }
+  .classify-btn:active { transform: translateY(0); }
+  .classify-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .result-box {
+    display: none;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+  }
+
+  .result-box.show { display: block; }
+
+  .result-type {
+    font-size: 1.4rem; font-weight: 800;
+    margin-bottom: 0.25rem;
+  }
+
+  .result-conf {
+    font-size: 0.75rem; color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 0.75rem;
+  }
+
+  .result-action {
+    font-size: 0.78rem;
+    padding: 0.5rem;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+
+  .result-action.organic { background: rgba(45,206,110,0.1); color: var(--green); border: 1px solid rgba(45,206,110,0.2); }
+  .result-action.plastic { background: rgba(74,200,240,0.1); color: var(--blue); border: 1px solid rgba(74,200,240,0.2); }
+  .result-action.metal { background: rgba(240,120,64,0.1); color: var(--orange); border: 1px solid rgba(240,120,64,0.2); }
+  .result-action.paper { background: rgba(240,192,64,0.1); color: var(--yellow); border: 1px solid rgba(240,192,64,0.2); }
+  .result-action.hazardous { background: rgba(232,68,68,0.1); color: var(--red); border: 1px solid rgba(232,68,68,0.2); }
+
+  /* Confidence bars in result */
+  .conf-bar-list { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
+
+  .conf-bar-row {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-size: 0.7rem; font-family: 'Space Mono', monospace;
+  }
+
+  .conf-bar-label { width: 70px; color: var(--text-dim); }
+  .conf-bar-outer { flex: 1; height: 5px; background: var(--surface); border-radius: 3px; }
+  .conf-bar-inner { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+  .conf-bar-val { width: 35px; text-align: right; color: var(--text); }
+
+  /* Alerts panel */
+  .alerts-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    max-height: 340px;
+    overflow-y: auto;
+  }
+
+  .alerts-panel::-webkit-scrollbar { width: 4px; }
+  .alerts-panel::-webkit-scrollbar-track { background: transparent; }
+  .alerts-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .alert-item {
+    display: flex; gap: 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .alert-item:last-child { border-bottom: none; }
+
+  .alert-icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+
+  .alert-high .alert-icon { background: rgba(232,68,68,0.15); }
+  .alert-med .alert-icon { background: rgba(240,192,64,0.15); }
+  .alert-low .alert-icon { background: rgba(45,206,110,0.15); }
+
+  .alert-text { font-size: 0.78rem; line-height: 1.4; }
+  .alert-title { font-weight: 700; margin-bottom: 0.15rem; }
+  .alert-sub { color: var(--text-dim); font-size: 0.68rem; font-family: 'Space Mono', monospace; }
+
+  /* Chart canvas */
+  .chart-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+  }
+
+  canvas { width: 100% !important; }
+
+  /* Analytics page */
+  .waste-breakdown {
+    display: flex; gap: 1rem; align-items: center;
+    margin-top: 0.75rem;
+  }
+
+  .donut-wrap {
+    position: relative;
+    width: 120px; height: 120px;
+    flex-shrink: 0;
+  }
+
+  .donut-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+
+  .donut-num { font-size: 1.4rem; font-weight: 800; color: var(--green); }
+  .donut-lbl { font-size: 0.6rem; color: var(--text-dim); }
+
+  .legend { flex: 1; }
+
+  .legend-item {
+    display: flex; align-items: center; gap: 0.5rem;
+    margin-bottom: 0.4rem;
+    font-size: 0.75rem;
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .legend-name { flex: 1; color: var(--text-dim); }
+  .legend-val { font-weight: 700; font-family: 'Space Mono', monospace; }
+
+  /* Timeline / log */
+  .log-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+
+  .log-table th {
+    text-align: left; padding: 0.5rem 0.75rem;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .log-table td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid rgba(31,46,34,0.5);
+    vertical-align: middle;
+  }
+
+  .log-table tr:last-child td { border-bottom: none; }
+
+  .log-table tr:hover td { background: rgba(45,206,110,0.03); }
+
+  .type-badge {
+    display: inline-flex;
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+  }
+
+  /* Map page */
+  .map-grid { display: grid; grid-template-columns: 1fr 300px; gap: 1rem; }
+
+  .map-canvas {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    height: 450px;
+    position: relative;
+  }
+
+  .fake-map {
+    width: 100%; height: 100%;
+    background:
+      radial-gradient(ellipse at 30% 40%, rgba(45,206,110,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse at 70% 60%, rgba(74,200,240,0.03) 0%, transparent 50%);
+    position: relative;
+  }
+
+  /* Streets */
+  .street {
+    position: absolute;
+    background: rgba(45,206,110,0.08);
+    border: 1px solid rgba(45,206,110,0.12);
+  }
+
+  .map-pin {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+
+  .map-pin:hover { transform: translate(-50%, -50%) scale(1.2); }
+
+  .pin-dot {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 2px solid;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.55rem;
+    font-weight: 700;
+    position: relative;
+  }
+
+  .pin-dot::after {
+    content: '';
+    position: absolute;
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 1px solid;
+    opacity: 0.2;
+    animation: ripple 2s infinite;
+  }
+
+  @keyframes ripple {
+    0% { transform: scale(0.5); opacity: 0.3; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+
+  .pin-ok .pin-dot { background: rgba(45,206,110,0.2); border-color: var(--green); color: var(--green); }
+  .pin-ok .pin-dot::after { border-color: var(--green); }
+  .pin-warn .pin-dot { background: rgba(240,192,64,0.2); border-color: var(--yellow); color: var(--yellow); }
+  .pin-warn .pin-dot::after { border-color: var(--yellow); }
+  .pin-full .pin-dot { background: rgba(232,68,68,0.2); border-color: var(--red); color: var(--red); }
+  .pin-full .pin-dot::after { border-color: var(--red); }
+
+  .pin-label {
+    position: absolute;
+    bottom: -22px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.6rem;
+    white-space: nowrap;
+    color: var(--text-dim);
+    font-family: 'Space Mono', monospace;
+    background: rgba(10,15,13,0.8);
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+
+  /* Map legend */
+  .map-legend {
+    position: absolute; top: 1rem; left: 1rem;
+    background: rgba(10,15,13,0.85);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem;
+    font-size: 0.7rem;
+  }
+
+  .map-legend-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 0.5rem;
+  }
+
+  .map-legend-row {
+    display: flex; align-items: center; gap: 0.4rem;
+    margin-bottom: 0.3rem; color: var(--text-dim);
+  }
+
+  .map-legend-dot {
+    width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid;
+  }
+
+  .mb-1 { margin-bottom: 1rem; }
+  .mb-15 { margin-bottom: 1.5rem; }
+  .mt-1 { margin-top: 1rem; }
+
+  /* Loading spinner */
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid transparent;
+    border-top-color: #000;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  /* Responsive */
+  @media (max-width: 1200px) {
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 900px) {
+    .grid-main, .grid-2, .map-grid { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Smart<span>Waste</span> AI</div>
+
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="showPage('dashboard', this)">Dashboard</button>
+    <button class="tab-btn" onclick="showPage('classify', this)">Classify</button>
+    <button class="tab-btn" onclick="showPage('map', this)">Map</button>
+    <button class="tab-btn" onclick="showPage('analytics', this)">Analytics</button>
+    <button class="tab-btn" onclick="showPage('logs', this)">Logs</button>
+  </div>
+
+  <div class="nav-status">
+    <div class="pulse-dot"></div>
+    <span id="live-time">--:--:--</span> &nbsp;|&nbsp; 6 Bins Online
+  </div>
+</nav>
+
+<main>
+
+  <!-- ===== DASHBOARD PAGE ===== -->
+  <div class="page active" id="page-dashboard">
+
+    <!-- KPI row -->
+    <div class="section-header mb-1">
+      <span class="section-title">System Overview</span>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="grid-4 mb-15">
+      <div class="card stat-green">
+        <div class="card-label">Bins Online</div>
+        <div class="card-value" id="kpi-online">6</div>
+        <div class="card-sub">of 8 registered</div>
+      </div>
+      <div class="card stat-yellow">
+        <div class="card-label">Avg Fill Level</div>
+        <div class="card-value" id="kpi-fill">62<small style="font-size:1rem">%</small></div>
+        <div class="card-sub">2 bins need collection</div>
+      </div>
+      <div class="card stat-red">
+        <div class="card-label">Active Alerts</div>
+        <div class="card-value" id="kpi-alerts">3</div>
+        <div class="card-sub">1 critical, 2 warnings</div>
+      </div>
+      <div class="card stat-blue">
+        <div class="card-label">Classifications Today</div>
+        <div class="card-value" id="kpi-classify">147</div>
+        <div class="card-sub">94.2% accuracy</div>
+      </div>
+    </div>
+
+    <div class="grid-main">
+      <!-- Left: bins + chart -->
+      <div>
+        <div class="section-header mb-1">
+          <span class="section-title">Smart Bin Status</span>
+          <div class="section-line"></div>
+        </div>
+
+        <div class="grid-3 mb-1" id="bin-cards-grid"></div>
+
+        <div class="section-header mb-1 mt-1">
+          <span class="section-title">Fill Level Trend (24h)</span>
+          <div class="section-line"></div>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="trendChart" height="180"></canvas>
+        </div>
+      </div>
+
+      <!-- Right: alerts -->
+      <div>
+        <div class="section-header mb-1">
+          <span class="section-title">Live Alerts</span>
+          <div class="section-line"></div>
+        </div>
+        <div class="alerts-panel" id="alerts-panel"></div>
+
+        <div style="margin-top:1rem">
+          <div class="section-header mb-1">
+            <span class="section-title">Gas Sensor Readings</span>
+            <div class="section-line"></div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="gasChart" height="150"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== CLASSIFY PAGE ===== -->
+  <div class="page" id="page-classify">
+    <div class="section-header mb-15">
+      <span class="section-title">AI Waste Classifier — CNN Model</span>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="classify-panel">
+        <div class="classify-title">🤖 Upload Waste Image</div>
+
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" accept="image/*" onchange="handleFile(this)">
+          <span class="drop-icon">📷</span>
+          <div class="drop-text">
+            <strong>Click to upload</strong> or drag & drop<br>
+            PNG, JPG, WebP accepted
+          </div>
+        </div>
+
+        <img class="preview-img" id="previewImg" alt="Waste preview">
+
+        <button class="classify-btn" id="classifyBtn" onclick="runClassification()" disabled>
+          Classify Waste
+        </button>
+
+        <div class="result-box" id="resultBox">
+          <div class="card-label">Classification Result</div>
+          <div class="result-type" id="resultType">—</div>
+          <div class="result-conf" id="resultConf">Confidence: —</div>
+          <div class="result-action" id="resultAction">—</div>
+          <div class="conf-bar-list" id="confBars"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card mb-1">
+          <div class="card-label">Waste Categories</div>
+          <div style="margin-top:0.75rem; display:flex; flex-direction:column; gap:0.5rem;" id="cat-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Today's Classification Stats</div>
+          <div class="waste-breakdown" style="margin-top:0.75rem;">
+            <div class="donut-wrap">
+              <canvas id="donutChart" width="120" height="120"></canvas>
+              <div class="donut-center">
+                <div class="donut-num">147</div>
+                <div class="donut-lbl">items</div>
+              </div>
+            </div>
+            <div class="legend" id="donut-legend"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MAP PAGE ===== -->
+  <div class="page" id="page-map">
+    <div class="section-header mb-15">
+      <span class="section-title">Bin Locations — Campus Map</span>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="map-grid">
+      <div class="map-canvas">
+        <div class="fake-map" id="fakeMap">
+          <div class="map-legend">
+            <div class="map-legend-title">Status</div>
+            <div class="map-legend-row"><div class="map-legend-dot" style="border-color:var(--green)"></div> OK</div>
+            <div class="map-legend-row"><div class="map-legend-dot" style="border-color:var(--yellow)"></div> Warning</div>
+            <div class="map-legend-row"><div class="map-legend-dot" style="border-color:var(--red)"></div> Full / Alert</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="height:450px; overflow-y:auto; padding:1rem;">
+          <div class="card-label" style="margin-bottom:0.75rem;">Bin Details</div>
+          <div id="map-bin-list" style="display:flex; flex-direction:column; gap:0.75rem;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ANALYTICS PAGE ===== -->
+  <div class="page" id="page-analytics">
+    <div class="section-header mb-15">
+      <span class="section-title">Analytics & Insights</span>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="grid-3 mb-1">
+      <div class="card stat-green">
+        <div class="card-label">Recycling Rate</div>
+        <div class="card-value">74<small style="font-size:1rem">%</small></div>
+        <div class="card-sub">↑ 12% from last week</div>
+      </div>
+      <div class="card stat-blue">
+        <div class="card-label">Collections Saved</div>
+        <div class="card-value">38</div>
+        <div class="card-sub">trips avoided this month</div>
+      </div>
+      <div class="card stat-yellow">
+        <div class="card-label">Cost Saved</div>
+        <div class="card-value">₹24k</div>
+        <div class="card-sub">operational efficiency</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="chart-wrap">
+        <div class="card-label" style="margin-bottom:0.75rem;">Weekly Waste Volume by Type (kg)</div>
+        <canvas id="weeklyChart" height="220"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <div class="card-label" style="margin-bottom:0.75rem;">Hourly Fill Rate Pattern</div>
+        <canvas id="hourlyChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LOGS PAGE ===== -->
+  <div class="page" id="page-logs">
+    <div class="section-header mb-15">
+      <span class="section-title">Classification & Sensor Log</span>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="card">
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Bin ID</th>
+            <th>Event</th>
+            <th>Waste Type</th>
+            <th>Confidence</th>
+            <th>Fill %</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="log-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ===== DATA =====
+const BINS = [
+  { id: 'BIN-01', name: 'Main Gate', location: 'Campus Entrance', fill: 87, gas: 42, moisture: 18, weight: 12.4, status: 'alert', lat: 28, lng: 30 },
+  { id: 'BIN-02', name: 'Cafeteria', location: 'Block A, Ground Floor', fill: 73, gas: 28, moisture: 55, weight: 8.2, status: 'warn', lat: 38, lng: 55 },
+  { id: 'BIN-03', name: 'Library', location: 'Academic Block', fill: 34, gas: 5, moisture: 8, weight: 3.1, status: 'ok', lat: 55, lng: 35 },
+  { id: 'BIN-04', name: 'Sports Complex', location: 'West Wing', fill: 61, gas: 12, moisture: 22, weight: 6.8, status: 'ok', lat: 65, lng: 70 },
+  { id: 'BIN-05', name: 'Hostel Block', location: 'Residential Area', fill: 92, gas: 68, moisture: 44, weight: 15.3, status: 'alert', lat: 25, lng: 72 },
+  { id: 'BIN-06', name: 'Parking Lot', location: 'East Entrance', fill: 45, gas: 8, moisture: 12, weight: 4.9, status: 'ok', lat: 75, lng: 45 },
+];
+
+const CATEGORIES = [
+  { name: 'Organic', icon: '🍃', color: '#2dce6e', pct: 38, action: 'Directed to Composting Bin ♻️', key: 'organic' },
+  { name: 'Plastic', icon: '🧴', color: '#4ac8f0', pct: 27, action: 'Directed to Recyclable Bin 🔵', key: 'plastic' },
+  { name: 'Metal', icon: '🔩', color: '#f07840', pct: 12, action: 'Directed to Metal Collection 🔶', key: 'metal' },
+  { name: 'Paper', icon: '📄', color: '#f0c040', pct: 17, action: 'Directed to Paper Recycling Bin 📦', key: 'paper' },
+  { name: 'Hazardous', icon: '☢️', color: '#e84444', pct: 6, action: '⚠️ Alert! Hazardous Container — Admin Notified', key: 'hazardous' },
+];
+
+const ALERTS_DATA = [
+  { level: 'high', icon: '🚨', title: 'BIN-05 — Overflow Imminent', sub: '2 min ago • Fill: 92% • Gas: 68ppm' },
+  { level: 'high', icon: '⚠️', title: 'BIN-01 — High Gas Level', sub: '7 min ago • MQ Sensor: 42ppm (threshold: 40)', },
+  { level: 'med', icon: '📦', title: 'BIN-02 — Collection Needed', sub: '18 min ago • Fill: 73% — Schedule pickup', },
+  { level: 'med', icon: '💧', title: 'BIN-02 — High Moisture', sub: '32 min ago • Moisture: 55% — Wet waste detected', },
+  { level: 'low', icon: '✅', title: 'BIN-03 — Emptied Successfully', sub: '1 hr ago • Reset to 0%', },
+  { level: 'low', icon: '🤖', title: 'AI Model Updated', sub: '3 hr ago • Accuracy improved to 94.2%', },
+];
+
+// ===== PAGE NAVIGATION =====
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+
+  if (name === 'analytics') renderAnalyticsCharts();
+}
+
+// ===== CLOCK =====
+function updateClock() {
+  document.getElementById('live-time').textContent = new Date().toLocaleTimeString();
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ===== RENDER BIN CARDS =====
+function getFillClass(pct) {
+  if (pct >= 80) return 'fill-red';
+  if (pct >= 60) return 'fill-yellow';
+  return 'fill-green';
+}
+
+function getFillColor(pct) {
+  if (pct >= 80) return '#e84444';
+  if (pct >= 60) return '#f0c040';
+  return '#2dce6e';
+}
+
+function renderBins() {
+  const grid = document.getElementById('bin-cards-grid');
+  grid.innerHTML = '';
+  BINS.forEach(bin => {
+    const fillClass = getFillClass(bin.fill);
+    const statusBadge = {
+      ok: '<span class="bin-badge badge-ok">Online</span>',
+      warn: '<span class="bin-badge badge-warn">Warning</span>',
+      alert: '<span class="bin-badge badge-alert">Alert</span>',
+    }[bin.status];
+
+    grid.innerHTML += `
+      <div class="bin-card">
+        <div class="bin-header">
+          <div>
+            <div class="bin-name">${bin.name}</div>
+            <div class="bin-location">${bin.id} · ${bin.location}</div>
+          </div>
+          ${statusBadge}
+        </div>
+
+        <div class="fill-bar-wrap">
+          <span class="fill-label">Fill</span>
+          <div class="fill-bar"><div class="fill-fill ${fillClass}" style="width:${bin.fill}%"></div></div>
+          <span class="fill-pct" style="color:${getFillColor(bin.fill)}">${bin.fill}%</span>
+        </div>
+
+        <div class="fill-bar-wrap">
+          <span class="fill-label">Moisture</span>
+          <div class="fill-bar"><div class="fill-fill fill-green" style="width:${bin.moisture}%; background:var(--blue)"></div></div>
+          <span class="fill-pct" style="color:var(--blue)">${bin.moisture}%</span>
+        </div>
+
+        <div class="sensor-row">
+          <span class="sensor-chip"><span class="sensor-icon">⚖️</span>${bin.weight}kg</span>
+          <span class="sensor-chip"><span class="sensor-icon">💨</span>${bin.gas}ppm</span>
+          <span class="sensor-chip"><span class="sensor-icon">📡</span>Live</span>
+        </div>
+      </div>
+    `;
+  });
+}
+
+// ===== RENDER ALERTS =====
+function renderAlerts() {
+  const panel = document.getElementById('alerts-panel');
+  panel.innerHTML = '';
+  ALERTS_DATA.forEach(a => {
+    panel.innerHTML += `
+      <div class="alert-item alert-${a.level === 'high' ? 'high' : a.level === 'med' ? 'med' : 'low'}">
+        <div class="alert-icon">${a.icon}</div>
+        <div class="alert-text">
+          <div class="alert-title">${a.title}</div>
+          <div class="alert-sub">${a.sub}</div>
+        </div>
+      </div>
+    `;
+  });
+}
+
+// ===== SIMPLE CANVAS CHART HELPERS =====
+function drawLineChart(canvasId, labels, datasets, height) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  canvas.height = height || 180;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 600;
+  canvas.width = W;
+  const H = canvas.height;
+  const PAD = { top: 15, right: 15, bottom: 30, left: 40 };
+  const cW = W - PAD.left - PAD.right;
+  const cH = H - PAD.top - PAD.bottom;
+
+  ctx.clearRect(0, 0, W, H);
+
+  const allVals = datasets.flatMap(d => d.data);
+  const minV = Math.min(...allVals) * 0.9;
+  const maxV = Math.max(...allVals) * 1.1;
+  const range = maxV - minV || 1;
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(31,46,34,0.8)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = PAD.top + (cH / 4) * i;
+    ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(PAD.left + cW, y); ctx.stroke();
+    ctx.fillStyle = '#3a5040';
+    ctx.font = '10px Space Mono, monospace';
+    ctx.textAlign = 'right';
+    const val = Math.round(maxV - (range / 4) * i);
+    ctx.fillText(val, PAD.left - 5, y + 4);
+  }
+
+  // X labels
+  ctx.fillStyle = '#3a5040';
+  ctx.textAlign = 'center';
+  const step = Math.max(1, Math.floor(labels.length / 6));
+  labels.forEach((lbl, i) => {
+    if (i % step === 0) {
+      const x = PAD.left + (cW / (labels.length - 1)) * i;
+      ctx.fillText(lbl, x, H - 8);
+    }
+  });
+
+  // Lines + fill
+  datasets.forEach(ds => {
+    const pts = ds.data.map((v, i) => ({
+      x: PAD.left + (cW / (labels.length - 1)) * i,
+      y: PAD.top + cH - ((v - minV) / range) * cH,
+    }));
+
+    // Fill
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, PAD.top + cH);
+    pts.forEach(p => ctx.lineTo(p.x, p.y));
+    ctx.lineTo(pts[pts.length - 1].x, PAD.top + cH);
+    ctx.closePath();
+    ctx.fillStyle = ds.color + '20';
+    ctx.fill();
+
+    // Line
+    ctx.beginPath();
+    pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.strokeStyle = ds.color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Dots
+    pts.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = ds.color;
+      ctx.fill();
+    });
+  });
+}
+
+function drawBarChart(canvasId, labels, datasets, height) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  canvas.height = height || 220;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 600;
+  canvas.width = W;
+  const H = canvas.height;
+  const PAD = { top: 20, right: 15, bottom: 40, left: 45 };
+  const cW = W - PAD.left - PAD.right;
+  const cH = H - PAD.top - PAD.bottom;
+
+  ctx.clearRect(0, 0, W, H);
+
+  const maxV = Math.max(...datasets.flatMap(d => d.data)) * 1.15;
+  const groupW = cW / labels.length;
+  const barW = (groupW - 8) / datasets.length;
+
+  // Grid
+  for (let i = 0; i <= 4; i++) {
+    const y = PAD.top + (cH / 4) * i;
+    ctx.strokeStyle = 'rgba(31,46,34,0.8)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(PAD.left, y); ctx.lineTo(PAD.left + cW, y); ctx.stroke();
+    ctx.fillStyle = '#3a5040'; ctx.font = '10px Space Mono'; ctx.textAlign = 'right';
+    ctx.fillText(Math.round(maxV - (maxV / 4) * i), PAD.left - 5, y + 4);
+  }
+
+  datasets.forEach((ds, di) => {
+    ds.data.forEach((v, i) => {
+      const barH = (v / maxV) * cH;
+      const x = PAD.left + groupW * i + barW * di + 4;
+      const y = PAD.top + cH - barH;
+      ctx.fillStyle = ds.color;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(x, y, barW - 2, barH, [3, 3, 0, 0]) : ctx.rect(x, y, barW - 2, barH);
+      ctx.fill();
+    });
+  });
+
+  // X labels
+  ctx.fillStyle = '#3a5040'; ctx.textAlign = 'center'; ctx.font = '10px Space Mono';
+  labels.forEach((lbl, i) => {
+    ctx.fillText(lbl, PAD.left + groupW * i + groupW / 2, H - 12);
+  });
+}
+
+function drawDonut(canvasId, data) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const cx = 60, cy = 60, r = 48, inner = 30;
+  const total = data.reduce((s, d) => s + d.pct, 0);
+  let angle = -Math.PI / 2;
+
+  data.forEach(d => {
+    const sweep = (d.pct / total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, angle, angle + sweep);
+    ctx.closePath();
+    ctx.fillStyle = d.color;
+    ctx.fill();
+    angle += sweep;
+  });
+
+  // Inner hole
+  ctx.beginPath();
+  ctx.arc(cx, cy, inner, 0, Math.PI * 2);
+  ctx.fillStyle = '#182119';
+  ctx.fill();
+}
+
+// ===== TREND CHART =====
+function renderTrendChart() {
+  const hours = Array.from({ length: 24 }, (_, i) => i + 'h');
+  const make = (base, noise) => hours.map((_, i) =>
+    Math.max(5, Math.min(100, base + Math.sin(i / 3) * noise + Math.random() * 10)));
+
+  drawLineChart('trendChart', hours, [
+    { label: 'BIN-01', color: '#e84444', data: make(70, 20) },
+    { label: 'BIN-02', color: '#f0c040', data: make(50, 25) },
+    { label: 'BIN-03', color: '#2dce6e', data: make(30, 15) },
+  ]);
+}
+
+function renderGasChart() {
+  const mins = Array.from({ length: 20 }, (_, i) => i * 3 + 'min');
+  drawLineChart('gasChart', mins, [
+    { label: 'Gas ppm', color: '#f07840', data: mins.map((_, i) => 10 + Math.sin(i / 2) * 15 + Math.random() * 8) },
+  ], 150);
+}
+
+// ===== ANALYTICS CHARTS =====
+function renderAnalyticsCharts() {
+  setTimeout(() => {
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    drawBarChart('weeklyChart', days, [
+      { label: 'Organic', color: '#2dce6e', data: days.map(() => 20 + Math.random() * 30) },
+      { label: 'Plastic', color: '#4ac8f0', data: days.map(() => 10 + Math.random() * 20) },
+      { label: 'Paper', color: '#f0c040', data: days.map(() => 8 + Math.random() * 15) },
+    ], 220);
+
+    const hrs = ['6am','8am','10am','12pm','2pm','4pm','6pm','8pm','10pm'];
+    drawLineChart('hourlyChart', hrs, [
+      { label: 'Fill Rate', color: '#4ac8f0', data: [5, 18, 35, 60, 55, 70, 82, 65, 40] },
+    ], 220);
+  }, 100);
+}
+
+// ===== CATEGORIES =====
+function renderCategories() {
+  const list = document.getElementById('cat-list');
+  list.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    list.innerHTML += `
+      <div style="display:flex; align-items:center; gap:0.75rem; padding:0.5rem 0; border-bottom:1px solid var(--border);">
+        <span style="font-size:1.1rem">${cat.icon}</span>
+        <span style="flex:1; font-size:0.82rem; font-weight:600">${cat.name}</span>
+        <div style="width:80px; height:5px; background:var(--surface2); border-radius:3px; overflow:hidden;">
+          <div style="width:${cat.pct}%; height:100%; background:${cat.color}; border-radius:3px;"></div>
+        </div>
+        <span style="font-size:0.7rem; font-family:'Space Mono'; color:${cat.color}; width:30px; text-align:right">${cat.pct}%</span>
+      </div>
+    `;
+  });
+}
+
+function renderDonutLegend() {
+  const leg = document.getElementById('donut-legend');
+  const counts = [56, 40, 18, 25, 8];
+  leg.innerHTML = '';
+  CATEGORIES.forEach((cat, i) => {
+    leg.innerHTML += `
+      <div class="legend-item">
+        <div class="legend-dot" style="background:${cat.color}"></div>
+        <span class="legend-name">${cat.name}</span>
+        <span class="legend-val" style="color:${cat.color}">${counts[i]}</span>
+      </div>
+    `;
+  });
+}
+
+// ===== MAP =====
+function renderMap() {
+  const map = document.getElementById('fakeMap');
+
+  // Draw street lines
+  const streets = [
+    { x: 0, y: 50, w: 100, h: 2 },
+    { x: 50, y: 0, w: 2, h: 100 },
+    { x: 20, y: 20, w: 60, h: 1.5 },
+    { x: 20, y: 75, w: 60, h: 1.5 },
+    { x: 75, y: 20, w: 1.5, h: 55 },
+  ];
+
+  streets.forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'street';
+    el.style.cssText = `left:${s.x}%;top:${s.y}%;width:${s.w}%;height:${s.h}%;`;
+    map.appendChild(el);
+  });
+
+  // Draw pins
+  BINS.forEach(bin => {
+    const pinClass = { ok: 'pin-ok', warn: 'pin-warn', alert: 'pin-full' }[bin.status];
+    const el = document.createElement('div');
+    el.className = `map-pin ${pinClass}`;
+    el.style.cssText = `left:${bin.lng}%;top:${bin.lat}%;`;
+    el.innerHTML = `
+      <div class="pin-dot">${bin.fill}</div>
+      <div class="pin-label">${bin.id}</div>
+    `;
+    el.title = `${bin.name} — Fill: ${bin.fill}%`;
+    map.appendChild(el);
+  });
+
+  // Sidebar list
+  const listEl = document.getElementById('map-bin-list');
+  BINS.forEach(bin => {
+    const color = { ok: 'var(--green)', warn: 'var(--yellow)', alert: 'var(--red)' }[bin.status];
+    listEl.innerHTML += `
+      <div style="padding:0.75rem; background:var(--surface2); border:1px solid var(--border); border-left:3px solid ${color}; border-radius:8px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:0.3rem;">
+          <span style="font-weight:700; font-size:0.85rem">${bin.name}</span>
+          <span style="font-size:0.7rem; color:${color}; font-family:'Space Mono'">${bin.fill}%</span>
+        </div>
+        <div style="font-size:0.68rem; color:var(--text-dim); font-family:'Space Mono'; margin-bottom:0.5rem">${bin.id} · ${bin.location}</div>
+        <div style="height:4px; background:var(--surface); border-radius:2px; overflow:hidden;">
+          <div style="width:${bin.fill}%; height:100%; background:${color}; border-radius:2px;"></div>
+        </div>
+      </div>
+    `;
+  });
+}
+
+// ===== LOGS =====
+const LOG_TYPES = { organic: '#2dce6e', plastic: '#4ac8f0', metal: '#f07840', paper: '#f0c040', hazardous: '#e84444' };
+
+function renderLogs() {
+  const tbody = document.getElementById('log-tbody');
+  const types = ['organic', 'plastic', 'metal', 'paper', 'hazardous'];
+  const events = ['Classification', 'Sensor Update', 'Alert Triggered', 'Collection', 'Classification'];
+  let html = '';
+  for (let i = 0; i < 30; i++) {
+    const type = types[Math.floor(Math.random() * types.length)];
+    const bin = BINS[Math.floor(Math.random() * BINS.length)];
+    const conf = (80 + Math.random() * 19).toFixed(1);
+    const fill = Math.floor(20 + Math.random() * 75);
+    const mins = Math.floor(Math.random() * 60);
+    const event = i === 0 ? 'Alert Triggered' : events[Math.floor(Math.random() * events.length)];
+    const statusColor = fill > 80 ? '#e84444' : fill > 60 ? '#f0c040' : '#2dce6e';
+    html += `
+      <tr>
+        <td style="font-family:'Space Mono'; font-size:0.68rem; color:var(--text-dim)">${mins}m ago</td>
+        <td style="font-family:'Space Mono'; font-size:0.72rem">${bin.id}</td>
+        <td style="font-size:0.75rem">${event}</td>
+        <td><span class="type-badge" style="background:${LOG_TYPES[type]}20; color:${LOG_TYPES[type]}; border:1px solid ${LOG_TYPES[type]}40">${type}</span></td>
+        <td style="font-family:'Space Mono'; font-size:0.72rem; color:var(--green)">${conf}%</td>
+        <td style="font-family:'Space Mono'; font-size:0.72rem; color:${statusColor}">${fill}%</td>
+        <td><span style="font-size:0.68rem; color:${statusColor}">●</span></td>
+      </tr>
+    `;
+  }
+  tbody.innerHTML = html;
+}
+
+// ===== AI CLASSIFIER SIMULATION =====
+let selectedFile = null;
+
+function handleFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = document.getElementById('previewImg');
+    img.src = e.target.result;
+    img.style.display = 'block';
+    document.getElementById('dropZone').style.display = 'none';
+    document.getElementById('classifyBtn').disabled = false;
+    document.getElementById('resultBox').classList.remove('show');
+  };
+  reader.readAsDataURL(file);
+}
+
+async function runClassification() {
+  const btn = document.getElementById('classifyBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Analyzing...';
+
+  // Simulate CNN inference delay
+  await new Promise(r => setTimeout(r, 1800));
+
+  // Simulate random result
+  const idx = Math.floor(Math.random() * CATEGORIES.length);
+  const cat = CATEGORIES[idx];
+
+  // Generate confidence scores
+  const scores = CATEGORIES.map((c, i) => {
+    if (i === idx) return 85 + Math.random() * 12;
+    return Math.random() * 15;
+  });
+  const total = scores.reduce((a, b) => a + b, 0);
+  const normalized = scores.map(s => (s / total * 100).toFixed(1));
+
+  const resultBox = document.getElementById('resultBox');
+  document.getElementById('resultType').textContent = cat.icon + ' ' + cat.name;
+  document.getElementById('resultType').style.color = cat.color;
+  document.getElementById('resultConf').textContent = `Confidence: ${normalized[idx]}% · CNN Model v2.1`;
+
+  const actionEl = document.getElementById('resultAction');
+  actionEl.textContent = cat.action;
+  actionEl.className = `result-action ${cat.key}`;
+
+  // Confidence bars
+  const barsEl = document.getElementById('confBars');
+  barsEl.innerHTML = CATEGORIES.map((c, i) => `
+    <div class="conf-bar-row">
+      <span class="conf-bar-label">${c.icon} ${c.name}</span>
+      <div class="conf-bar-outer">
+        <div class="conf-bar-inner" style="width:${normalized[i]}%; background:${c.color}"></div>
+      </div>
+      <span class="conf-bar-val">${normalized[i]}%</span>
+    </div>
+  `).join('');
+
+  resultBox.classList.add('show');
+  btn.disabled = false;
+  btn.innerHTML = '🔄 Classify Another';
+
+  // Add to log
+  const tbody = document.getElementById('log-tbody');
+  const row = document.createElement('tr');
+  row.innerHTML = `
+    <td style="font-family:'Space Mono'; font-size:0.68rem; color:var(--green)">Just now</td>
+    <td style="font-family:'Space Mono'; font-size:0.72rem">BIN-01</td>
+    <td style="font-size:0.75rem">Classification</td>
+    <td><span class="type-badge" style="background:${cat.color}20; color:${cat.color}; border:1px solid ${cat.color}40">${cat.key}</span></td>
+    <td style="font-family:'Space Mono'; font-size:0.72rem; color:var(--green)">${normalized[idx]}%</td>
+    <td style="font-family:'Space Mono'; font-size:0.72rem; color:var(--green)">67%</td>
+    <td><span style="font-size:0.68rem; color:var(--green)">●</span></td>
+  `;
+  tbody.prepend(row);
+}
+
+// ===== SIMULATE LIVE DATA UPDATES =====
+let tickCount = 0;
+function simulateLiveUpdates() {
+  tickCount++;
+  // Randomly nudge bin fill levels
+  BINS.forEach(bin => {
+    bin.fill = Math.min(100, Math.max(5, bin.fill + (Math.random() > 0.5 ? 1 : -0.5)));
+    bin.gas = Math.max(0, bin.gas + (Math.random() - 0.4) * 3);
+    bin.fill = Math.round(bin.fill * 10) / 10;
+
+    if (bin.fill >= 90) bin.status = 'alert';
+    else if (bin.fill >= 65) bin.status = 'warn';
+    else bin.status = 'ok';
+  });
+
+  // Update KPI
+  const avgFill = Math.round(BINS.reduce((s, b) => s + b.fill, 0) / BINS.length);
+  document.getElementById('kpi-fill').innerHTML = `${avgFill}<small style="font-size:1rem">%</small>`;
+
+  const classCount = parseInt(document.getElementById('kpi-classify').textContent) + (tickCount % 3 === 0 ? 1 : 0);
+  document.getElementById('kpi-classify').textContent = classCount;
+
+  // Re-render if on dashboard
+  if (document.getElementById('page-dashboard').classList.contains('active')) {
+    renderBins();
+    renderTrendChart();
+    renderGasChart();
+  }
+}
+
+// ===== INIT =====
+renderBins();
+renderAlerts();
+renderCategories();
+renderDonutLegend();
+renderMap();
+renderLogs();
+
+setTimeout(() => {
+  renderTrendChart();
+  renderGasChart();
+  drawDonut('donutChart', CATEGORIES);
+}, 100);
+
+setInterval(simulateLiveUpdates, 3000);
+</script>
+</body>
+</html>
